@@ -237,24 +237,30 @@ nav?.addEventListener('click', (event) => {
 
 /* ---------- book contents & reflections ---------- */
 (async () => {
-  try {
-    const [chapters, posts] = await Promise.all([api('/api/chapters'), api('/api/posts')]);
-    $('#toc').innerHTML = chapters
-      .map(
-        (chapter) =>
-          `<a href="#contact"><i>${String(chapter.position).padStart(2, '0')}</i><span>${esc(chapter.title)}</span><b>p. ${chapter.page}</b></a>`,
-      )
-      .join('');
-    $('#posts').innerHTML = posts
-      .map(
-        (post) => `<a class="post" href="/blog/${esc(post.slug)}"><div class="th" style="--c1:${esc(post.colorFrom)};--c2:${esc(post.colorTo)}">${post.chapter}</div><div><small>From Chapter ${post.chapter} · ${post.readMinutes} min read</small><h3>${esc(post.title)}</h3><p>${esc(post.excerpt)}</p><span class="more">Read the article →</span></div></a>`,
-      )
-      .join('');
-    initMotion();
-  } catch {
-    $('#toc').innerHTML = '<p class="load-err">The contents could not load. Please refresh the page.</p>';
-    $('#posts').innerHTML = '<p class="load-err">The reflections could not load. Please refresh the page.</p>';
-  }
+  const [chapters, posts] = await Promise.allSettled([api('/api/chapters'), api('/api/posts')]);
+
+  // contents come from the database, reflections from the blog content files —
+  // one failing must not take the other down with it
+  $('#toc').innerHTML =
+    chapters.status === 'fulfilled'
+      ? chapters.value
+          .map(
+            (chapter) =>
+              `<div class="row"><i>${String(chapter.position).padStart(2, '0')}</i><span>${esc(chapter.title)}</span><b>p. ${chapter.page}</b></div>`,
+          )
+          .join('')
+      : '<p class="load-err">The contents could not load. Please refresh the page.</p>';
+
+  $('#posts').innerHTML =
+    posts.status === 'fulfilled'
+      ? posts.value
+          .map(
+            (post) => `<a class="post" href="/blog/${esc(post.slug)}"><div class="th" style="--c1:${esc(post.colorFrom)};--c2:${esc(post.colorTo)}">${post.chapter}</div><div><small>From Chapter ${post.chapter} · ${post.readMinutes} min read</small><h3>${esc(post.title)}</h3><p>${esc(post.excerpt)}</p><span class="more">Read the article →</span></div></a>`,
+          )
+          .join('')
+      : '<p class="load-err">The reflections could not load. Please refresh the page.</p>';
+
+  initMotion();
 })();
 
 /* ---------- order & cart ---------- */

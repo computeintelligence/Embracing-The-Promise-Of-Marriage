@@ -40,7 +40,17 @@ b.addEventListener('click',function(){var o=n.classList.toggle('open');b.setAttr
 })();
 </script>`;
 
-function layout({ title, description, canonical, ogImage, type, jsonLd, extraHead = '', body }) {
+// native share sheet where available, copy-the-link everywhere else
+const SHARE_SCRIPT = `<script>
+(function(){var b=document.getElementById('share'),n=document.getElementById('share-note');if(!b)return;
+b.addEventListener('click',async function(){
+if(navigator.share){try{await navigator.share({title:document.title,url:location.href});return;}catch(e){if(e&&e.name==='AbortError')return;}}
+try{await navigator.clipboard.writeText(location.href);b.textContent='Link copied';}
+catch(_){n.textContent=location.href;}
+});})();
+</script>`;
+
+function layout({ title, description, canonical, ogImage, type, jsonLd, extraHead = '', extraScript = '', body }) {
   const meta = clampDescription(description);
   return `<!DOCTYPE html>
 <html lang="en-ZA">
@@ -61,9 +71,9 @@ function layout({ title, description, canonical, ogImage, type, jsonLd, extraHea
 <meta property="og:description" content="${esc(meta)}">
 <meta property="og:url" content="${esc(canonical)}">
 <meta property="og:image" content="${esc(ogImage)}">
-<meta property="og:image:width" content="1024">
-<meta property="og:image:height" content="768">
-<meta property="og:image:alt" content="Hardcover edition of ${esc(BOOK_TITLE)} by ${esc(AUTHOR)}">
+<meta property="og:image:width" content="719">
+<meta property="og:image:height" content="1024">
+<meta property="og:image:alt" content="Cover of ${esc(BOOK_TITLE)} by ${esc(AUTHOR)}">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="${esc(title)}">
 <meta name="twitter:description" content="${esc(meta)}">
@@ -77,6 +87,7 @@ ${HEADER}
 ${body}
 ${FOOTER}
 ${MENU_SCRIPT}
+${extraScript}
 </body>
 </html>`;
 }
@@ -107,7 +118,7 @@ export function renderBlogIndex(req) {
     title: 'Marriage Advice Blog: Real Problems, Biblical Solutions',
     description,
     canonical,
-    ogImage: `${base}/images/mockup.png`,
+    ogImage: `${base}/images/cover.jpg`,
     type: 'website',
     extraHead: `<meta property="article:modified_time" content="${updated}">`,
     jsonLd: [
@@ -166,12 +177,13 @@ export function renderPost(req, post) {
     title: post.metaTitle,
     description: post.description,
     canonical: url,
-    ogImage: `${base}/images/mockup.png`,
+    ogImage: `${base}/images/cover.jpg`,
     type: 'article',
     extraHead: `<meta property="article:published_time" content="${post.date}">
 <meta property="article:modified_time" content="${post.updated || post.date}">
 <meta property="article:section" content="${esc(post.chapterTitle)}">
 ${post.keywords.map((tag) => `<meta property="article:tag" content="${esc(tag)}">`).join('\n')}`,
+    extraScript: SHARE_SCRIPT,
     jsonLd: [
       {
         '@context': 'https://schema.org',
@@ -179,7 +191,7 @@ ${post.keywords.map((tag) => `<meta property="article:tag" content="${esc(tag)}"
         mainEntityOfPage: { '@type': 'WebPage', '@id': url },
         headline: post.title,
         description: clampDescription(post.description),
-        image: [`${base}/images/mockup.png`],
+        image: [`${base}/images/cover.jpg`],
         datePublished: post.date,
         dateModified: post.updated || post.date,
         wordCount: post.wordCount,
@@ -215,6 +227,7 @@ ${post.keywords.map((tag) => `<meta property="article:tag" content="${esc(tag)}"
 <div class="eyebrow">Chapter ${post.chapter} · ${esc(post.chapterTitle)}</div>
 <h1 itemprop="headline">${esc(post.title)}</h1>
 <p class="meta">By <span itemprop="author">${AUTHOR}</span> · Published <time datetime="${post.date}" itemprop="datePublished">${longDate(post.date)}</time> · Updated <time datetime="${post.updated || post.date}" itemprop="dateModified">${longDate(post.updated || post.date)}</time> · ${post.readMinutes} min read</p>
+<div class="share"><button class="share-btn" id="share" type="button">Share this article</button><span class="share-note" id="share-note" role="status" aria-live="polite"></span></div>
 </div></header>
 <section class="article-body"><div class="w narrow">
 ${intro.length ? `<p class="lead">${intro[0]}</p>${intro.slice(1).map((p) => `<p>${p}</p>`).join('')}` : `<p class="lead">${esc(post.description)}</p>`}
