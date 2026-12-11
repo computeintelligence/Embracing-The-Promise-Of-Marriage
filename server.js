@@ -2,7 +2,8 @@ import express from 'express';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { randomBytes } from 'node:crypto';
-import { pool, init } from './db.js';
+import { POSTS } from './blog-posts.js';
+import { listChapters, listFormats, getFormat, saveMessage, saveSubscriber, saveOrder, ping, seedCatalog } from './data.js';
 import { listPosts, findPost } from './posts.js';
 import { renderBlogIndex, renderPost, renderSitemap, renderRobots } from './blog.js';
 
@@ -23,16 +24,15 @@ const wrap = (handler) => (req, res, next) => Promise.resolve(handler(req, res, 
 app.get(
   '/api/health',
   wrap(async (req, res) => {
-    await pool.query('select 1');
-    res.json({ ok: true });
+    await ping();
+    res.json({ ok: true, backend: 'supabase' });
   }),
 );
 
 app.get(
   '/api/chapters',
   wrap(async (req, res) => {
-    const { rows } = await pool.query('select position, title, page from chapters order by position');
-    res.json(rows);
+    res.json(await listChapters());
   }),
 );
 
@@ -70,10 +70,7 @@ app.get('/robots.txt', (req, res) => res.type('text/plain').send(renderRobots(re
 app.get(
   '/api/formats',
   wrap(async (req, res) => {
-    const { rows } = await pool.query(
-      'select code, name, price_cents as "priceCents", note, currency from formats order by price_cents desc',
-    );
-    res.json(rows);
+    res.json(await listFormats());
   }),
 );
 
@@ -89,12 +86,7 @@ app.post(
       return res.status(400).json({ error: 'Please add your name, a valid email address and a message.' });
     }
 
-    await pool.query('insert into messages (name, email, subject, message) values ($1, $2, $3, $4)', [
-      name,
-      email,
-      subject,
-      message,
-    ]);
+    await saveMessage({ name, email, subject, message });
     res.status(201).json({ ok: true });
   }),
 );
@@ -105,9 +97,7 @@ app.post(
     const email = clean(req.body?.email, 254);
     if (!isEmail(email)) return res.status(400).json({ error: 'Please enter a valid email address.' });
 
-    await pool.query('insert into subscribers (email) values ($1) on conflict (email) do nothing', [
-      email.toLowerCase(),
-    ]);
+    await saveSubscriber(email.toLowerCase());
     res.status(201).json({ ok: true });
   }),
 );
@@ -128,22 +118,27 @@ app.post(
       return res.status(400).json({ error: 'Quantity must be between 1 and 20.' });
     }
 
-    const format = await pool.query('select code, name, price_cents from formats where code = $1', [formatCode]);
-    if (format.rowCount === 0) {
+    const format = await getFormat(formatCode);
+    if (!format) {
       return res.status(400).json({ error: 'Please choose a book format.' });
     }
 
-    const unitPrice = format.rows[0].price_cents;
+    const unitPrice = format.priceCents;
     const total = unitPrice * quantity;
     const orderNumber = `EPM-${Date.now().toString(36).toUpperCase()}-${randomBytes(2).toString('hex').toUpperCase()}`;
 
-    await pool.query(
-      `insert into orders (order_number, name, email, format_code, quantity, unit_price_cents, total_cents, note)
-       values ($1, $2, $3, $4, $5, $6, $7, $8)`,
-      [orderNumber, name, email, formatCode, quantity, unitPrice, total, note],
-    );
+    await saveOrder({
+      order_number: orderNumber,
+      name,
+      email,
+      format_code: formatCode,
+      quantity,
+      unit_price_cents: unitPrice,
+      total_cents: total,
+      note,
+    });
 
-    res.status(201).json({ ok: true, orderNumber, totalCents: total, formatName: format.rows[0].name });
+    res.status(201).json({ ok: true, orderNumber, totalCents: total, formatName: format.name });
   }),
 );
 
@@ -164,12 +159,12 @@ app.use((error, req, res, next) => {
 const isEntry = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href;
 
 if (isEntry) {
-  // The server starts before the database is ready so that the blog, its
-  // articles and the static pages keep serving even when the backend cannot be
-  // reached. Schema and seed data are applied in the background.
+  // The server starts before the backend answers so that the blog, its articles
+  // and the static pages keep serving even when Supabase cannot be reached. The
+  // catalogue and the articles are synced to Supabase in the background.
   app.listen(PORT, '0.0.0.0', () => console.log(`Embracing the Promise listening on http://0.0.0.0:${PORT}`));
-  init().catch((error) =>
-    console.error('Database initialisation failed; database-backed routes stay unavailable until it succeeds.', error.message),
+  seedCatalog(POSTS).catch((error) =>
+    console.error('Could not sync the catalogue to Supabase; serving the bundled content.', error.message),
   );
 }
 

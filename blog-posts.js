@@ -34,5 +34,3 @@ const withMetrics = (post) => {
 };
 
 export const POSTS = [communication, trust, conflict, money, wounds, drift].map(withMetrics);
-
-export const bySlug = new Map(POSTS.map((post) => [post.slug, post]));

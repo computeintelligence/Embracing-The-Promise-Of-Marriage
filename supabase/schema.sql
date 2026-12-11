@@ -10,6 +10,7 @@ create table if not exists chapters (
   title text not null,
   page int not null
 );
+create unique index if not exists chapters_position_key on chapters (position);
 
 -- Blog articles. `content` holds the complete article document so the site can
 -- serve every article from the backend; the modules in content/posts remain the
