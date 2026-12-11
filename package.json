@@ -1,0 +1,18 @@
+{
+  "name": "embracing-the-promise",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Book website for Embracing the Promise of Marriage by Dumisani H Nyamane",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "pg": "^8.13.1"
+  }
+}
