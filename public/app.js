@@ -1,6 +1,7 @@
 const PAGES = ['home', 'about', 'blog', 'contact'];
+const BOOK_TITLE = 'Embracing the Promise of Marriage';
 const TITLES = {
-  home: 'Embracing the Promise of Marriage',
+  home: BOOK_TITLE,
   about: 'About the Author',
   blog: 'Blog',
   contact: 'Contact',
@@ -24,6 +25,103 @@ async function api(url, options = {}) {
   return data;
 }
 
+/* ---------- premium motion: reveals, parallax, counters ---------- */
+const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const REVEAL = [
+  ['h1'], ['h2'], ['.eyebrow'], ['.sub'],
+  ['.hero .eb'], ['.hero p'], ['.hero .row'], ['.hero .stats'], ['.hero .stage'],
+  ['.aud .w > div'],
+  ['.learn .card'], ['.learn .frame'],
+  ['.quote blockquote'], ['.quote cite'],
+  ['.toc a'],
+  ['.order-art'], ['.order-card'],
+  ['.about .frame'], ['.about > div > p'], ['.nums'], ['.ct'],
+  ['.post'],
+  ['.cgrid form'], ['.cgrid .info > *'],
+  ['footer .w > div'],
+  ['.ph h1'], ['.ph p'],
+];
+const motionSeen = new WeakSet();
+let motionObserver = null;
+
+function motionTypeFor(el) {
+  if (el.classList.contains('order-art') || el.matches('.cgrid form')) return 'left';
+  if (el.classList.contains('order-card') || el.matches('.cgrid .info > *')) return 'right';
+  if (el.classList.contains('stage') || el.classList.contains('frame') || el.matches('.quote blockquote')) return 'scale';
+  if (el.classList.contains('eyebrow') || el.classList.contains('eb') || el.tagName === 'CITE') return 'fade';
+  return 'up';
+}
+
+function initMotion(root = document) {
+  if (reduceMotion || !('IntersectionObserver' in window)) return;
+  if (!motionObserver) {
+    motionObserver = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (!entry.isIntersecting) return;
+          entry.target.classList.add('in');
+          motionObserver.unobserve(entry.target);
+        });
+      },
+      { threshold: 0.1, rootMargin: '0px 0px -6% 0px' },
+    );
+  }
+  REVEAL.forEach(([selector]) => {
+    [...root.querySelectorAll(selector)].forEach((el, index) => {
+      if (motionSeen.has(el)) return;
+      motionSeen.add(el);
+      el.setAttribute('data-motion', motionTypeFor(el));
+      el.style.setProperty('--d', `${Math.min(index, 8) * 70}ms`);
+      motionObserver.observe(el);
+    });
+  });
+}
+
+function initCounters() {
+  if (reduceMotion) return;
+  document.querySelectorAll('.stats b, .nums b').forEach((el) => {
+    if (el.dataset.counted) return;
+    const raw = el.textContent.trim();
+    const value = parseInt(raw, 10);
+    if (!Number.isFinite(value) || value > 300) return;
+    el.dataset.counted = '1';
+    const pad = raw.length;
+    const start = performance.now();
+    const tick = (now) => {
+      const progress = Math.min(1, (now - start) / 1100);
+      const eased = 1 - Math.pow(1 - progress, 3);
+      el.textContent = String(Math.round(value * eased)).padStart(pad, '0');
+      if (progress < 1) requestAnimationFrame(tick);
+    };
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry.isIntersecting) return;
+        requestAnimationFrame(tick);
+        observer.disconnect();
+      },
+      { threshold: 0.6 },
+    );
+    observer.observe(el);
+  });
+}
+
+function initBookParallax() {
+  const book = document.querySelector('.stage .book');
+  const stage = book?.closest('.stage');
+  if (!book || !stage || reduceMotion || !window.matchMedia('(pointer: fine)').matches) return;
+  stage.addEventListener('pointermove', (event) => {
+    const rect = stage.getBoundingClientRect();
+    const x = (event.clientX - rect.left) / rect.width - 0.5;
+    const y = (event.clientY - rect.top) / rect.height - 0.5;
+    book.style.setProperty('--ry', `${(x * 10).toFixed(2)}deg`);
+    book.style.setProperty('--rx', `${(-y * 8).toFixed(2)}deg`);
+  });
+  stage.addEventListener('pointerleave', () => {
+    book.style.setProperty('--ry', '0deg');
+    book.style.setProperty('--rx', '0deg');
+  });
+}
+
 /* ---------- routing ---------- */
 const nav = $('#nav');
 const mnav = $('#mnav');
@@ -33,12 +131,23 @@ function closeMenu() {
   mnav?.setAttribute('aria-expanded', 'false');
 }
 
+let currentPage = null;
+
 function show(page) {
   PAGES.forEach((name) => {
     document.getElementById('p-' + name).hidden = name !== page;
   });
   $$('nav a[data-p]').forEach((link) => link.classList.toggle('on', link.dataset.p === page));
-  document.title = TITLES[page];
+  document.title = page === 'home' ? BOOK_TITLE : `${TITLES[page]} — ${BOOK_TITLE}`;
+
+  const main = document.getElementById('p-' + page);
+  if (currentPage !== page) {
+    main.classList.remove('page-in');
+    void main.offsetWidth;
+    main.classList.add('page-in');
+    currentPage = page;
+  }
+  initMotion();
 }
 
 function route() {
@@ -83,6 +192,7 @@ nav?.addEventListener('click', (event) => {
         (post) => `<article class="post"><div class="th" style="--c1:${esc(post.colorFrom)};--c2:${esc(post.colorTo)}">${post.chapter}</div><div><small>From Chapter ${post.chapter}</small><h3>${esc(post.title)}</h3><p>${esc(post.excerpt)}</p></div></article>`,
       )
       .join('');
+    initMotion();
   } catch {
     $('#toc').innerHTML = '<p class="load-err">The contents could not load. Please refresh the page.</p>';
     $('#posts').innerHTML = '<p class="load-err">The reflections could not load. Please refresh the page.</p>';
@@ -287,3 +397,6 @@ if (orderSection && buybar && 'IntersectionObserver' in window) {
     buybar.hidden = entry.isIntersecting;
   }, { threshold: 0.2 }).observe(orderSection);
 }
+
+initCounters();
+initBookParallax();
