@@ -7,6 +7,10 @@ export const pool = new Pool({
   max: 10,
 });
 
+// an idle client error (a database restart or network blip) must not crash the
+// server: the queries themselves already fail with a handled error
+pool.on('error', (error) => console.error('Unexpected database client error', error.message));
+
 const CHAPTERS = [
   ['God’s Original Design for Marriage', 11],
   ['Understanding Covenant Love', 16],
