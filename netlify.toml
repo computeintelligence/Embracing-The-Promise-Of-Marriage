@@ -1,0 +1,36 @@
+[build]
+  publish = "public"
+  functions = "netlify/functions"
+
+[build.environment]
+  NODE_VERSION = "22"
+
+# The API, server-rendered blog, sitemap and robots.txt run in one function that
+# wraps the Express app (see netlify/functions/api.mjs). Static files in public/
+# are served by Netlify directly. Set DATABASE_URL (an external Postgres such as
+# Neon or Supabase) in Site settings → Environment variables.
+
+[[redirects]]
+  from = "/api/*"
+  to = "/.netlify/functions/api"
+  status = 200
+
+[[redirects]]
+  from = "/blog"
+  to = "/.netlify/functions/api"
+  status = 200
+
+[[redirects]]
+  from = "/blog/*"
+  to = "/.netlify/functions/api"
+  status = 200
+
+[[redirects]]
+  from = "/sitemap.xml"
+  to = "/.netlify/functions/api"
+  status = 200
+
+[[redirects]]
+  from = "/robots.txt"
+  to = "/.netlify/functions/api"
+  status = 200

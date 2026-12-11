@@ -1,6 +1,6 @@
 import express from 'express';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { randomBytes } from 'node:crypto';
 import { pool, init } from './db.js';
 import { POSTS, bySlug } from './blog-posts.js';
@@ -154,11 +154,17 @@ app.use((error, req, res, next) => {
   res.status(500).json({ error: 'Something went wrong on our side. Please try again.' });
 });
 
-init()
-  .then(() => {
-    app.listen(PORT, '0.0.0.0', () => console.log(`Embracing the Promise listening on http://0.0.0.0:${PORT}`));
-  })
-  .catch((error) => {
-    console.error('Could not start: database initialisation failed.', error);
-    process.exit(1);
-  });
+const isEntry = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href;
+
+if (isEntry) {
+  init()
+    .then(() => {
+      app.listen(PORT, '0.0.0.0', () => console.log(`Embracing the Promise listening on http://0.0.0.0:${PORT}`));
+    })
+    .catch((error) => {
+      console.error('Could not start: database initialisation failed.', error);
+      process.exit(1);
+    });
+}
+
+export { app };
