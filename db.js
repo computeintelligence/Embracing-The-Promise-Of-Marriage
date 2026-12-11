@@ -1,10 +1,24 @@
+import { readFile } from 'node:fs/promises';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import pg from 'pg';
+import { POSTS as ARTICLES } from './blog-posts.js';
 
 const { Pool } = pg;
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+
+// Supabase is the main backend. SUPABASE_DB_URL is its managed Postgres
+// connection string; DATABASE_URL is the local development database used when
+// Supabase is not configured.
+const connectionString = process.env.SUPABASE_DB_URL || process.env.DATABASE_URL;
+const managed = Boolean(process.env.SUPABASE_DB_URL);
 
 export const pool = new Pool({
-  connectionString: process.env.DATABASE_URL,
+  connectionString,
   max: 10,
+  // Supabase requires TLS. Its pooler certificate is not part of Node's trust
+  // store, so verification is relaxed for the managed host only.
+  ssl: managed ? { rejectUnauthorized: false } : undefined,
 });
 
 // an idle client error (a database restart or network blip) must not crash the
@@ -39,70 +53,14 @@ const CHAPTERS = [
   ['Conclusion: A Marriage That Reflects Christ', 173],
 ];
 
-const POSTS = [
-  [4, 'Listening is a love language', 'Most of us listen to reply. Here is how to listen to understand.', '#f8d2b3', '#f4aab5'],
-  [7, 'Talking about money without fighting', 'Transparency, shared goals and why secrecy costs more than debt.', '#f4aab5', '#d58fb4'],
-  [16, 'Guarding your marriage online', 'Screens, comparison and the quiet drift into emotional distance.', '#f7cf7e', '#f4aab5'],
-  [13, 'Mental health is not a spiritual failure', 'Anxiety, burnout and how a spouse can be a safe place to struggle.', '#e9a0bd', '#f7cf7e'],
-  [11, 'The expectations you never said out loud', 'Unspoken assumptions cause quiet resentment. Say them early.', '#f8d2b3', '#f7cf7e'],
-  [20, 'Forgiveness is not the same as trust', 'One is a decision; the other is earned over time.', '#f8d2b3', '#e9a0bd'],
-];
-
 const FORMATS = [
   ['hardcover', 'Hardcover', 25000, 'Signed first edition · 180 pages'],
   ['digital', 'Digital', 20000, 'Instant eBook download'],
 ];
 
 async function migrate() {
-  await pool.query(`
-    create table if not exists chapters (
-      id serial primary key,
-      position int not null,
-      title text not null,
-      page int not null
-    );
-    create table if not exists posts (
-      id serial primary key,
-      chapter int not null,
-      title text not null,
-      excerpt text not null,
-      color_from text not null,
-      color_to text not null
-    );
-    create table if not exists formats (
-      code text primary key,
-      name text not null,
-      price_cents int not null,
-      note text not null default '',
-      currency text not null default 'ZAR'
-    );
-    create table if not exists orders (
-      id serial primary key,
-      order_number text unique not null,
-      name text not null,
-      email text not null,
-      format_code text not null references formats(code),
-      quantity int not null,
-      unit_price_cents int not null,
-      total_cents int not null,
-      note text not null default '',
-      status text not null default 'pending',
-      created_at timestamptz not null default now()
-    );
-    create table if not exists messages (
-      id serial primary key,
-      name text not null,
-      email text not null,
-      subject text not null default '',
-      message text not null,
-      created_at timestamptz not null default now()
-    );
-    create table if not exists subscribers (
-      id serial primary key,
-      email text unique not null,
-      created_at timestamptz not null default now()
-    );
-  `);
+  const schema = await readFile(path.join(__dirname, 'supabase', 'schema.sql'), 'utf8');
+  await pool.query(schema);
 }
 
 async function seed() {
@@ -113,14 +71,36 @@ async function seed() {
     }
   }
 
-  const posts = await pool.query('select count(*)::int as n from posts');
-  if (posts.rows[0].n === 0) {
-    for (const [chapter, title, excerpt, from, to] of POSTS) {
-      await pool.query(
-        'insert into posts (chapter, title, excerpt, color_from, color_to) values ($1, $2, $3, $4, $5)',
-        [chapter, title, excerpt, from, to],
-      );
-    }
+  // Articles ship with the code, so each boot refreshes the backend copy: the
+  // site always serves the content of the commit that is deployed. Rows from
+  // the earlier metadata-only seed carry no slug and are removed.
+  await pool.query('delete from posts where slug is null');
+  for (const post of ARTICLES) {
+    await pool.query(
+      `insert into posts (slug, chapter, title, excerpt, color_from, color_to, content, read_minutes, word_count, updated_at)
+       values ($1, $2, $3, $4, $5, $6, $7, $8, $9, now())
+       on conflict (slug) do update set
+         chapter = excluded.chapter,
+         title = excluded.title,
+         excerpt = excluded.excerpt,
+         color_from = excluded.color_from,
+         color_to = excluded.color_to,
+         content = excluded.content,
+         read_minutes = excluded.read_minutes,
+         word_count = excluded.word_count,
+         updated_at = now()`,
+      [
+        post.slug,
+        post.chapter,
+        post.h1,
+        post.excerpt,
+        post.colors[0],
+        post.colors[1],
+        JSON.stringify(post),
+        post.readMinutes,
+        post.wordCount,
+      ],
+    );
   }
 
   for (const [code, name, price, note] of FORMATS) {

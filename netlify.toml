@@ -7,8 +7,11 @@
 
 # The API, server-rendered blog, sitemap and robots.txt run in one function that
 # wraps the Express app (see netlify/functions/api.mjs). Static files in public/
-# are served by Netlify directly. Set DATABASE_URL (an external Postgres such as
-# Neon or Supabase) in Site settings → Environment variables.
+# are served by Netlify directly. Set the Supabase backend in
+# Site settings → Environment variables: SUPABASE_DB_URL (the pooler connection
+# string, port 6543, used by the function), SUPABASE_URL and
+# SUPABASE_SERVICE_ROLE_KEY. They are server-side only — never add them to the
+# build output or to any client script.
 
 [[redirects]]
   from = "/api/*"

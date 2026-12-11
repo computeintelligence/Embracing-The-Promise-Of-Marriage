@@ -3,7 +3,7 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { randomBytes } from 'node:crypto';
 import { pool, init } from './db.js';
-import { POSTS, bySlug } from './blog-posts.js';
+import { listPosts, findPost } from './posts.js';
 import { renderBlogIndex, renderPost, renderSitemap, renderRobots } from './blog.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -36,27 +36,34 @@ app.get(
   }),
 );
 
-app.get('/api/posts', (req, res) => {
-  res.json(
-    POSTS.map((p) => ({
-      slug: p.slug,
-      chapter: p.chapter,
-      title: p.h1,
-      excerpt: p.excerpt,
-      readMinutes: p.readMinutes,
-      colorFrom: p.colors[0],
-      colorTo: p.colors[1],
-    })),
-  );
-});
+app.get(
+  '/api/posts',
+  wrap(async (req, res) => {
+    const posts = await listPosts();
+    res.json(
+      posts.map((p) => ({
+        slug: p.slug,
+        chapter: p.chapter,
+        title: p.h1,
+        excerpt: p.excerpt,
+        readMinutes: p.readMinutes,
+        colorFrom: p.colors[0],
+        colorTo: p.colors[1],
+      })),
+    );
+  }),
+);
 
 /* ---------- SEO: server-rendered blog, sitemap and robots ---------- */
 app.get('/blog', (req, res) => res.type('html').send(renderBlogIndex(req)));
-app.get('/blog/:slug', (req, res) => {
-  const post = bySlug.get(req.params.slug);
-  if (!post) return res.status(404).type('html').send(renderBlogIndex(req));
-  res.type('html').send(renderPost(req, post));
-});
+app.get(
+  '/blog/:slug',
+  wrap(async (req, res) => {
+    const post = await findPost(req.params.slug);
+    if (!post) return res.status(404).type('html').send(renderBlogIndex(req));
+    res.type('html').send(renderPost(req, post));
+  }),
+);
 app.get('/sitemap.xml', (req, res) => res.type('application/xml').send(renderSitemap(req)));
 app.get('/robots.txt', (req, res) => res.type('text/plain').send(renderRobots(req)));
 
@@ -157,14 +164,13 @@ app.use((error, req, res, next) => {
 const isEntry = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href;
 
 if (isEntry) {
-  init()
-    .then(() => {
-      app.listen(PORT, '0.0.0.0', () => console.log(`Embracing the Promise listening on http://0.0.0.0:${PORT}`));
-    })
-    .catch((error) => {
-      console.error('Could not start: database initialisation failed.', error);
-      process.exit(1);
-    });
+  // The server starts before the database is ready so that the blog, its
+  // articles and the static pages keep serving even when the backend cannot be
+  // reached. Schema and seed data are applied in the background.
+  app.listen(PORT, '0.0.0.0', () => console.log(`Embracing the Promise listening on http://0.0.0.0:${PORT}`));
+  init().catch((error) =>
+    console.error('Database initialisation failed; database-backed routes stay unavailable until it succeeds.', error.message),
+  );
 }
 
 export { app };

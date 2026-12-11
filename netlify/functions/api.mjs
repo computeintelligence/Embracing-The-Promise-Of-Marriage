@@ -4,9 +4,10 @@ import { init } from '../../db.js';
 
 const handle = serverless(app);
 
-// Routes that read or write the database. Everything else — the blog, its
-// articles, the sitemap, robots.txt and the posts API — is served from code and
-// must keep working when the database is unreachable or not yet configured.
+// Routes that read or write the database and cannot work without it. The blog,
+// its articles and the posts API read from the backend but fall back to the
+// bundled content, and the sitemap and robots.txt are served from code, so they
+// keep working when the database is unreachable or not yet configured.
 const DB_ROUTES = new Set(['/api/chapters', '/api/formats', '/api/contact', '/api/newsletter', '/api/orders']);
 
 let ready;
