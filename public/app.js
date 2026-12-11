@@ -123,6 +123,57 @@ function initBookParallax() {
   });
 }
 
+/* ---------- slideshows ---------- */
+function initSliders() {
+  $$('[data-slider]').forEach((slider) => {
+    const slides = $$('[data-slide]', slider);
+    const dots = $('[data-dots]', slider);
+    if (slides.length < 2 || slider.dataset.ready) return;
+    slider.dataset.ready = '1';
+    const delay = Number(slider.dataset.delay) || 7000;
+    let index = 0;
+    let timer = 0;
+    const buttons = slides.map((_, i) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.setAttribute('aria-label', `Show slide ${i + 1}`);
+      button.addEventListener('click', () => {
+        go(i);
+        start();
+      });
+      dots?.append(button);
+      return button;
+    });
+    function go(next) {
+      index = (next + slides.length) % slides.length;
+      slides.forEach((slide, i) => slide.classList.toggle('on', i === index));
+      buttons.forEach((button, i) => {
+        button.classList.toggle('on', i === index);
+        if (i === index) button.setAttribute('aria-current', 'true');
+        else button.removeAttribute('aria-current');
+      });
+    }
+    function stop() {
+      clearInterval(timer);
+      timer = 0;
+    }
+    function start() {
+      stop();
+      if (reduceMotion) return;
+      timer = setInterval(() => go(index + 1), delay);
+    }
+    go(0);
+    start();
+    slider.addEventListener('pointerenter', stop);
+    slider.addEventListener('pointerleave', start);
+    slider.addEventListener('focusin', stop);
+    slider.addEventListener('focusout', (event) => {
+      if (!slider.contains(event.relatedTarget)) start();
+    });
+    document.addEventListener('visibilitychange', () => (document.hidden ? stop() : start()));
+  });
+}
+
 /* ---------- routing ---------- */
 const nav = $('#nav');
 const mnav = $('#mnav');
@@ -164,6 +215,7 @@ function route() {
 
 addEventListener('hashchange', route);
 route();
+initSliders();
 
 mnav?.addEventListener('click', () => {
   const open = nav.classList.toggle('open');

@@ -200,7 +200,7 @@ nav a[data-p].on{border-color:var(--line);color:var(--burgundy);font-weight:600}
 nav a[data-p].on::before{content:"◆ ";color:var(--gold2);font-size:9px;vertical-align:middle}
 .navbtn{margin:26px 0 0;text-align:center;padding:16px;font-size:10.5px}
 .hero .w{grid-template-columns:1fr;gap:8px;min-height:0;padding-top:40px;padding-bottom:64px}
-.hero h1{font-size:clamp(34px,9vw,52px);max-width:none}
+.hero h1,.hero .hl{font-size:clamp(34px,9vw,52px);max-width:none}
 .hero p{font-size:16px;margin:18px 0 26px;max-width:none}
 .stage{padding:26px 0 6px}
 .book{width:min(236px,62vw)}
@@ -239,7 +239,7 @@ footer .w{grid-template-columns:1fr;gap:30px}
 body{padding-bottom:calc(76px + env(safe-area-inset-bottom,0px))}
 }
 @media(max-width:520px){
-.hero h1{font-size:clamp(32px,9.5vw,44px)}
+.hero h1,.hero .hl{font-size:clamp(32px,9.5vw,44px)}
 .cards{grid-template-columns:1fr}
 .aud .w{grid-template-columns:1fr}
 .aud div{border-left:0!important;border-top:1px solid var(--line)}
@@ -310,7 +310,7 @@ nav a[data-p].on,nav a[data-p]:hover{color:var(--burgundy);border-color:var(--go
 .hero{color:var(--text);background:radial-gradient(58% 78% at 80% 36%,rgba(244,196,168,.5),transparent 62%),radial-gradient(45% 62% at 4% 100%,rgba(220,194,148,.34),transparent 70%),linear-gradient(180deg,#FCFAF7 0%,#FAF3E9 100%);border-bottom:1px solid var(--line)}
 .eb{color:var(--gold2);font:600 10.5px var(--sans);letter-spacing:.3em;text-transform:uppercase;gap:14px;margin-bottom:22px}
 .eb::before{background:var(--gold)}
-.hero h1{font-size:clamp(44px,5.4vw,82px);font-weight:400;line-height:1.02;letter-spacing:-.025em;color:var(--ink);max-width:620px}
+.hero h1,.hero .hl{font-family:var(--serif);font-size:clamp(44px,5.4vw,82px);font-weight:400;line-height:1.02;letter-spacing:-.025em;color:var(--ink);max-width:620px}
 .hero p{color:var(--muted);font-size:17px;max-width:480px}
 .stats{border-top:1px solid rgba(179,146,93,.45)}
 .stats div+div{border-left:1px solid rgba(179,146,93,.3)}
@@ -351,6 +351,17 @@ nav a[data-p].on,nav a[data-p]:hover{color:var(--burgundy);border-color:var(--go
 .quote blockquote{font:300 clamp(30px,4vw,52px)/1.22 var(--serif);letter-spacing:-.01em;max-width:900px}
 .quote blockquote::before{content:"";display:block;width:56px;height:1px;margin:0 auto 32px;background:var(--glt);font-size:0}
 .quote cite{color:var(--glt);font:600 10.5px var(--sans);letter-spacing:.28em;text-transform:uppercase;margin-top:30px}
+
+/* slideshows */
+.slides{display:grid}
+.slides>[data-slide]{grid-area:1/1;opacity:0;visibility:hidden;transform:translateY(14px);transition:opacity .7s var(--ease),transform .7s var(--ease),visibility .7s}
+.slides>[data-slide].on{opacity:1;visibility:visible;transform:none}
+.dots{display:flex;gap:8px;margin-top:26px}
+.dots button{width:7px;height:7px;padding:0;border:0;border-radius:50%;background:currentColor;color:inherit;opacity:.3;cursor:pointer;transition:opacity .3s,width .3s}
+.dots button.on{opacity:1;width:20px;border-radius:4px}
+.hero .dots{margin-top:22px}
+.quote .dots{justify-content:center;margin-top:34px}
+@media(prefers-reduced-motion:reduce){.slides>[data-slide]{transition:none}}
 
 /* contents list */
 .toc a{border-bottom:1px solid var(--line);transition:padding-left .3s var(--ease),color .3s}
@@ -447,7 +458,7 @@ main.page-in{animation:pageIn .6s var(--ease) both}
   .logo{font-size:clamp(12px,3.4vw,15px);line-height:1.25;white-space:normal;max-width:none}
   .eb{font-size:9.5px;letter-spacing:.22em;gap:10px}
   .eb::before{width:22px}
-  .hero h1{font-size:clamp(34px,9vw,50px)}
+  .hero h1,.hero .hl{font-size:clamp(34px,9vw,50px)}
   .hero p{font-size:15.5px}
   .book{width:min(250px,66vw)}
   .stats b{font-size:30px}
