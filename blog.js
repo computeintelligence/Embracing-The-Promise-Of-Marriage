@@ -4,6 +4,12 @@ const esc = (value) =>
   String(value ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 // strip the few inline tags used in post copy for plain-text contexts (JSON-LD, meta)
 const plain = (html) => String(html).replace(/<[^>]+>/g, '');
+// keep meta descriptions inside the ~155-character range search engines display
+const clampDescription = (text, max = 158) => {
+  const value = plain(text).replace(/\s+/g, ' ').trim();
+  if (value.length <= max) return value;
+  return `${value.slice(0, max - 1).replace(/[\s,;:.-]+\S*$/, '')}…`;
+};
 const longDate = (iso) => new Date(`${iso}T12:00:00Z`).toLocaleDateString('en-ZA', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' });
 const json = (data) => JSON.stringify(data).replace(/</g, '\\u003c');
 
@@ -34,28 +40,34 @@ b.addEventListener('click',function(){var o=n.classList.toggle('open');b.setAttr
 })();
 </script>`;
 
-function layout({ title, description, canonical, ogImage, type, jsonLd, body }) {
+function layout({ title, description, canonical, ogImage, type, jsonLd, extraHead = '', body }) {
+  const meta = clampDescription(description);
   return `<!DOCTYPE html>
-<html lang="en">
+<html lang="en-ZA">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>${esc(title)}</title>
-<meta name="description" content="${esc(description)}">
+<meta name="description" content="${esc(meta)}">
 <link rel="canonical" href="${esc(canonical)}">
-<meta name="robots" content="index, follow, max-image-preview:large">
+<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
 <meta name="author" content="${AUTHOR}">
 <meta name="theme-color" content="#fffaf3">
 <meta property="og:site_name" content="${BOOK_TITLE}">
+<meta property="og:locale" content="en_ZA">
 <meta property="og:type" content="${type}">
 <meta property="og:title" content="${esc(title)}">
-<meta property="og:description" content="${esc(description)}">
+<meta property="og:description" content="${esc(meta)}">
 <meta property="og:url" content="${esc(canonical)}">
 <meta property="og:image" content="${esc(ogImage)}">
+<meta property="og:image:width" content="1024">
+<meta property="og:image:height" content="768">
+<meta property="og:image:alt" content="Hardcover edition of ${esc(BOOK_TITLE)} by ${esc(AUTHOR)}">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="${esc(title)}">
-<meta name="twitter:description" content="${esc(description)}">
+<meta name="twitter:description" content="${esc(meta)}">
 <meta name="twitter:image" content="${esc(ogImage)}">
+${extraHead}
 ${HEAD_ASSETS}
 ${jsonLd.map((item) => `<script type="application/ld+json">${json(item)}</script>`).join('\n')}
 </head>
@@ -68,18 +80,35 @@ ${MENU_SCRIPT}
 </html>`;
 }
 
-const card = (post) => `<a class="post" href="/blog/${post.slug}"><div class="th" style="--c1:${post.colors[0]};--c2:${post.colors[1]}">${post.chapter}</div><div><small>From Chapter ${post.chapter} · ${post.readMinutes} min read</small><h2>${esc(post.h1)}</h2><p>${esc(post.excerpt)}</p></div></a>`;
+const card = (post) => `<a class="post" href="/blog/${post.slug}"><div class="th" style="--c1:${post.colors[0]};--c2:${post.colors[1]}">${post.chapter}</div><div><small>Chapter ${post.chapter} · ${post.readMinutes} min read</small><h2>${esc(post.h1)}</h2><p>${esc(post.excerpt)}</p></div></a>`;
+
+const authorBox = `<aside class="author-box">
+<img src="/images/author.jpg" alt="${esc(AUTHOR)}, author of ${esc(BOOK_TITLE)}" width="380" height="475" loading="lazy">
+<div><b>Written by ${esc(AUTHOR)}</b><p>${esc(AUTHOR)} is the author of <em>${esc(BOOK_TITLE)}</em>, a biblical guide to building a God-centred, Christ-centred marriage that lasts a lifetime.</p><a class="lnk" href="/#about">About the author</a></div>
+</aside>`;
+
+const sectionHtml = (section, index) => `<h2 id="s${index + 1}">${esc(section.h2)}</h2>
+${(section.paras || []).map((p) => `<p>${p}</p>`).join('')}
+${section.list ? `<ul>${section.list.map((li) => `<li>${li}</li>`).join('')}</ul>` : ''}
+${(section.subs || [])
+  .map(
+    (sub) => `<h3>${esc(sub.h3)}</h3>${(sub.paras || []).map((p) => `<p>${p}</p>`).join('')}${sub.list ? `<ul>${sub.list.map((li) => `<li>${li}</li>`).join('')}</ul>` : ''}`,
+  )
+  .join('')}
+${section.callout ? `<blockquote class="callout"><b>${esc(section.callout.label)}</b><p>${section.callout.text}</p></blockquote>` : ''}`;
 
 export function renderBlogIndex(req) {
   const base = origin(req);
   const canonical = `${base}/blog`;
-  const description = `Practical, biblical articles on communication, trust, conflict, money and healing in marriage, drawn from ${BOOK_TITLE} by ${AUTHOR}.`;
+  const description = `Practical, biblical articles on communication, trust, conflict, money and healing in marriage, from the book ${BOOK_TITLE}.`;
+  const updated = POSTS.reduce((latest, post) => (post.updated > latest ? post.updated : latest), POSTS[0].date);
   return layout({
     title: 'Marriage Advice Blog: Real Problems, Biblical Solutions',
     description,
     canonical,
     ogImage: `${base}/images/mockup.png`,
     type: 'website',
+    extraHead: `<meta property="article:modified_time" content="${updated}">`,
     jsonLd: [
       {
         '@context': 'https://schema.org',
@@ -87,8 +116,15 @@ export function renderBlogIndex(req) {
         name: `${BOOK_TITLE} Blog`,
         url: canonical,
         description,
+        inLanguage: 'en-ZA',
         publisher: { '@type': 'Organization', name: 'Horizon Press' },
-        blogPost: POSTS.map((p) => ({ '@type': 'BlogPosting', headline: p.h1, url: `${base}/blog/${p.slug}`, datePublished: p.date })),
+        blogPost: POSTS.map((p) => ({
+          '@type': 'BlogPosting',
+          headline: p.h1,
+          url: `${base}/blog/${p.slug}`,
+          datePublished: p.date,
+          dateModified: p.updated || p.date,
+        })),
       },
       {
         '@context': 'https://schema.org',
@@ -100,8 +136,12 @@ export function renderBlogIndex(req) {
       },
     ],
     body: `<main class="blog-index">
-<div class="ph"><div class="eyebrow">The Journal</div><h1>Marriage Advice Blog</h1><p>Real marriage problems and biblical solutions from ${BOOK_TITLE}</p></div>
-<section><div class="w"><div class="posts">${POSTS.map(card).join('')}</div></div></section>
+<div class="ph"><div class="w"><div class="eyebrow">The Journal</div><h1>Marriage Advice Blog</h1><p>Real marriage problems and biblical solutions from ${BOOK_TITLE}</p></div></div>
+<section><div class="w">
+<p class="blog-intro">${POSTS.length} in-depth guides on the issues couples actually face — how to talk, how to rebuild trust, how to fight fair, how to handle money, and how to heal. Each article is drawn from a chapter of <em>${esc(BOOK_TITLE)}</em> and written to be read slowly, together.</p>
+<div class="posts">${POSTS.map(card).join('')}</div>
+${authorBox}
+</div></section>
 </main>`,
   });
 }
@@ -111,19 +151,15 @@ export function renderPost(req, post) {
   const url = `${base}/blog/${post.slug}`;
   const related = POSTS.filter((p) => p.slug !== post.slug).slice(0, 3);
   const toc = post.sections.map((s, i) => `<li><a href="#s${i + 1}">${esc(s.h2)}</a></li>`).join('');
-
-  const sections = post.sections
-    .map(
-      (s, i) =>
-        `<h2 id="s${i + 1}">${esc(s.h2)}</h2>${s.paras.map((p) => `<p>${p}</p>`).join('')}${s.list ? `<ul>${s.list.map((li) => `<li>${li}</li>`).join('')}</ul>` : ''}`,
-    )
-    .join('');
+  const intro = post.intro || [];
+  const sections = post.sections.map(sectionHtml).join('');
+  const takeaways = (post.takeaways || []).length
+    ? `<aside class="takeaways"><b>Key takeaways</b><ul>${post.takeaways.map((item) => `<li>${item}</li>`).join('')}</ul></aside>`
+    : '';
 
   const faq = `<h2 id="faq">Frequently asked questions</h2><div class="faq">${post.faq
     .map((f) => `<details><summary>${esc(f.q)}</summary><p>${esc(f.a)}</p></details>`)
     .join('')}</div>`;
-
-  const wordCount = plain(post.sections.map((s) => [...s.paras, ...(s.list || [])].join(' ')).join(' ')).split(/\s+/).length;
 
   return layout({
     title: post.metaTitle,
@@ -131,22 +167,30 @@ export function renderPost(req, post) {
     canonical: url,
     ogImage: `${base}/images/mockup.png`,
     type: 'article',
+    extraHead: `<meta property="article:published_time" content="${post.date}">
+<meta property="article:modified_time" content="${post.updated || post.date}">
+<meta property="article:section" content="${esc(post.chapterTitle)}">
+${post.keywords.map((tag) => `<meta property="article:tag" content="${esc(tag)}">`).join('\n')}`,
     jsonLd: [
       {
         '@context': 'https://schema.org',
         '@type': 'BlogPosting',
         mainEntityOfPage: { '@type': 'WebPage', '@id': url },
         headline: post.title,
-        description: post.description,
+        description: clampDescription(post.description),
         image: [`${base}/images/mockup.png`],
         datePublished: post.date,
-        dateModified: post.date,
-        wordCount,
+        dateModified: post.updated || post.date,
+        wordCount: post.wordCount,
+        timeRequired: `PT${post.readMinutes}M`,
+        articleSection: post.chapterTitle,
         keywords: [post.keyword, ...post.keywords].join(', '),
         inLanguage: 'en-ZA',
-        author: { '@type': 'Person', name: AUTHOR },
-        publisher: { '@type': 'Organization', name: 'Horizon Press' },
+        isAccessibleForFree: true,
+        author: { '@type': 'Person', name: AUTHOR, url: `${base}/#about`, image: `${base}/images/author.jpg` },
+        publisher: { '@type': 'Organization', name: 'Horizon Press', logo: { '@type': 'ImageObject', url: `${base}/images/cover.jpg` } },
         isPartOf: { '@type': 'Blog', name: `${BOOK_TITLE} Blog`, url: `${base}/blog` },
+        about: { '@type': 'Thing', name: post.chapterTitle },
       },
       {
         '@context': 'https://schema.org',
@@ -167,16 +211,18 @@ export function renderPost(req, post) {
 <article class="article" itemscope itemtype="https://schema.org/BlogPosting">
 <header class="ph article-head"><div class="w">
 <nav class="crumbs" aria-label="Breadcrumb"><a href="/#home">Home</a><span aria-hidden="true">/</span><a href="/blog">Blog</a><span aria-hidden="true">/</span><span>${esc(post.h1)}</span></nav>
-<div class="eyebrow">From Chapter ${post.chapter}</div>
+<div class="eyebrow">Chapter ${post.chapter} · ${esc(post.chapterTitle)}</div>
 <h1 itemprop="headline">${esc(post.title)}</h1>
-<p class="meta">By <span itemprop="author">${AUTHOR}</span> · <time datetime="${post.date}" itemprop="datePublished">${longDate(post.date)}</time> · ${post.readMinutes} min read</p>
+<p class="meta">By <span itemprop="author">${AUTHOR}</span> · Published <time datetime="${post.date}" itemprop="datePublished">${longDate(post.date)}</time> · Updated <time datetime="${post.updated || post.date}" itemprop="dateModified">${longDate(post.updated || post.date)}</time> · ${post.readMinutes} min read</p>
 </div></header>
 <section class="article-body"><div class="w narrow">
-<p class="lead">${esc(post.description)}</p>
+${intro.length ? `<p class="lead">${intro[0]}</p>${intro.slice(1).map((p) => `<p>${p}</p>`).join('')}` : `<p class="lead">${esc(post.description)}</p>`}
+${takeaways}
 <nav class="toc-box" aria-label="In this article"><b>In this article</b><ol>${toc}<li><a href="#faq">Frequently asked questions</a></li></ol></nav>
 <div itemprop="articleBody">${sections}${faq}</div>
-<aside class="cta-box"><img src="/images/mockup.png" alt="${BOOK_TITLE} hardcover book" width="1024" height="768" loading="lazy">
-<div><h2>Go deeper with the book</h2><p>This article draws on Chapter ${post.chapter} of <strong>${BOOK_TITLE}</strong> by ${AUTHOR}, a biblical guide to building a God-centred, Christ-centred marriage that lasts a lifetime.</p><a class="btn" href="/#order">Order the book</a></div></aside>
+${authorBox}
+<aside class="cta-box"><img src="/images/mockup.png" alt="${esc(BOOK_TITLE)} hardcover book" width="1024" height="768" loading="lazy">
+<div><h2>Go deeper with the book</h2><p>This article draws on Chapter ${post.chapter} of <strong>${esc(BOOK_TITLE)}</strong> by ${esc(AUTHOR)}, a biblical guide to building a God-centred, Christ-centred marriage that lasts a lifetime.</p><a class="btn" href="/#order">Order the book</a></div></aside>
 <section class="related"><h2>Keep reading</h2><div class="posts">${related.map(card).join('')}</div></section>
 </div></section>
 </article>
@@ -188,8 +234,8 @@ export function renderSitemap(req) {
   const base = origin(req);
   const urls = [
     { loc: `${base}/`, lastmod: '2026-12-11', priority: '1.0' },
-    { loc: `${base}/blog`, lastmod: POSTS[0].date, priority: '0.8' },
-    ...POSTS.map((p) => ({ loc: `${base}/blog/${p.slug}`, lastmod: p.date, priority: '0.7' })),
+    { loc: `${base}/blog`, lastmod: POSTS.reduce((latest, post) => (post.updated > latest ? post.updated : latest), POSTS[0].date), priority: '0.8' },
+    ...POSTS.map((p) => ({ loc: `${base}/blog/${p.slug}`, lastmod: p.updated || p.date, priority: '0.7' })),
   ];
   return `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
