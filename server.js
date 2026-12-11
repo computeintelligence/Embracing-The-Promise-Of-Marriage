@@ -3,6 +3,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { randomBytes } from 'node:crypto';
 import { pool, init } from './db.js';
+import { POSTS, bySlug } from './blog-posts.js';
+import { renderBlogIndex, renderPost, renderSitemap, renderRobots } from './blog.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.PORT) || 3000;
@@ -34,15 +36,29 @@ app.get(
   }),
 );
 
-app.get(
-  '/api/posts',
-  wrap(async (req, res) => {
-    const { rows } = await pool.query(
-      'select chapter, title, excerpt, color_from as "colorFrom", color_to as "colorTo" from posts order by id',
-    );
-    res.json(rows);
-  }),
-);
+app.get('/api/posts', (req, res) => {
+  res.json(
+    POSTS.map((p) => ({
+      slug: p.slug,
+      chapter: p.chapter,
+      title: p.h1,
+      excerpt: p.excerpt,
+      readMinutes: p.readMinutes,
+      colorFrom: p.colors[0],
+      colorTo: p.colors[1],
+    })),
+  );
+});
+
+/* ---------- SEO: server-rendered blog, sitemap and robots ---------- */
+app.get('/blog', (req, res) => res.type('html').send(renderBlogIndex(req)));
+app.get('/blog/:slug', (req, res) => {
+  const post = bySlug.get(req.params.slug);
+  if (!post) return res.status(404).type('html').send(renderBlogIndex(req));
+  res.type('html').send(renderPost(req, post));
+});
+app.get('/sitemap.xml', (req, res) => res.type('application/xml').send(renderSitemap(req)));
+app.get('/robots.txt', (req, res) => res.type('text/plain').send(renderRobots(req)));
 
 app.get(
   '/api/formats',

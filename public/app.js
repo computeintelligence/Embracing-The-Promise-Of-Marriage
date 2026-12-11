@@ -188,7 +188,7 @@ nav?.addEventListener('click', (event) => {
       .join('');
     $('#posts').innerHTML = posts
       .map(
-        (post) => `<article class="post"><div class="th" style="--c1:${esc(post.colorFrom)};--c2:${esc(post.colorTo)}">${post.chapter}</div><div><small>From Chapter ${post.chapter}</small><h3>${esc(post.title)}</h3><p>${esc(post.excerpt)}</p></div></article>`,
+        (post) => `<a class="post" href="/blog/${esc(post.slug)}"><div class="th" style="--c1:${esc(post.colorFrom)};--c2:${esc(post.colorTo)}">${post.chapter}</div><div><small>From Chapter ${post.chapter} · ${post.readMinutes} min read</small><h3>${esc(post.title)}</h3><p>${esc(post.excerpt)}</p><span class="more">Read the article →</span></div></a>`,
       )
       .join('');
     initMotion();
