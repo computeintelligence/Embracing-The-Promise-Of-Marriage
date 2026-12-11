@@ -28,6 +28,7 @@ async function api(url, options = {}) {
 
 /* ---------- premium motion: reveals, parallax, counters ---------- */
 const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
 const REVEAL = [
   ['h1'], ['h2'], ['.eyebrow'], ['.sub'],
   ['.hero .eb'], ['.hero p'], ['.hero .row'], ['.hero .stats'], ['.hero .stage'],
@@ -69,11 +70,12 @@ function initMotion(root = document) {
   }
   REVEAL.forEach(([selector]) => {
     [...root.querySelectorAll(selector)].forEach((el, index) => {
-      if (motionSeen.has(el)) return;
-      motionSeen.add(el);
-      el.setAttribute('data-motion', motionTypeFor(el));
-      el.style.setProperty('--d', `${Math.min(index, 8) * 70}ms`);
-      motionObserver.observe(el);
+      if (!motionSeen.has(el)) {
+        motionSeen.add(el);
+        el.setAttribute('data-motion', motionTypeFor(el));
+        el.style.setProperty('--d', `${Math.min(index, 8) * 70}ms`);
+      }
+      if (!el.classList.contains('in')) motionObserver.observe(el);
     });
   });
 }
@@ -127,31 +129,35 @@ function initBookParallax() {
 function initSliders() {
   $$('[data-slider]').forEach((slider) => {
     const slides = $$('[data-slide]', slider);
-    const dots = $('[data-dots]', slider);
+    const groups = $$('[data-dots]', slider);
     if (slides.length < 2 || slider.dataset.ready) return;
     slider.dataset.ready = '1';
     const delay = Number(slider.dataset.delay) || 7000;
     let index = 0;
     let timer = 0;
-    const buttons = slides.map((_, i) => {
-      const button = document.createElement('button');
-      button.type = 'button';
-      button.setAttribute('aria-label', `Show slide ${i + 1}`);
-      button.addEventListener('click', () => {
-        go(i);
-        start();
-      });
-      dots?.append(button);
-      return button;
-    });
+    const buttons = slides.map((_, i) =>
+      groups.map((dots) => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.setAttribute('aria-label', `Show slide ${i + 1}`);
+        button.addEventListener('click', () => {
+          go(i);
+          start();
+        });
+        dots.append(button);
+        return button;
+      }),
+    );
     function go(next) {
       index = (next + slides.length) % slides.length;
       slides.forEach((slide, i) => slide.classList.toggle('on', i === index));
-      buttons.forEach((button, i) => {
-        button.classList.toggle('on', i === index);
-        if (i === index) button.setAttribute('aria-current', 'true');
-        else button.removeAttribute('aria-current');
-      });
+      buttons.forEach((group, i) =>
+        group.forEach((button) => {
+          button.classList.toggle('on', i === index);
+          if (i === index) button.setAttribute('aria-current', 'true');
+          else button.removeAttribute('aria-current');
+        }),
+      );
     }
     function stop() {
       clearInterval(timer);
@@ -196,6 +202,7 @@ function show(page) {
 
   const main = document.getElementById('p-' + page);
   if (currentPage !== page) {
+    main.querySelectorAll('[data-motion]').forEach((el) => el.classList.remove('in'));
     main.classList.remove('page-in');
     void main.offsetWidth;
     main.classList.add('page-in');
@@ -451,3 +458,10 @@ if (orderSection && buybar && 'IntersectionObserver' in window) {
 
 initCounters();
 initBookParallax();
+
+/* replay reveals when the browser restores this page from its back/forward cache */
+addEventListener('pageshow', (event) => {
+  if (!event.persisted) return;
+  $$('[data-motion]').forEach((el) => el.classList.remove('in'));
+  initMotion();
+});

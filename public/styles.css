@@ -203,7 +203,6 @@ nav a[data-p].on::before{content:"◆ ";color:var(--gold2);font-size:9px;vertica
 .hero h1,.hero .hl{font-size:clamp(34px,9vw,52px);max-width:none}
 .hero p{font-size:16px;margin:18px 0 26px;max-width:none}
 .stage{padding:26px 0 6px}
-.hero .dots{left:20px;bottom:22px}
 .hero-visual{min-height:0;margin-top:10px}
 .hero-visual img{width:min(320px,86%)}
 .book{width:min(236px,62vw)}
@@ -316,7 +315,6 @@ nav a[data-p].on,nav a[data-p]:hover{color:var(--burgundy);border-color:var(--go
 .hero h1,.hero .hl{font-family:var(--serif);font-size:clamp(44px,5.4vw,82px);font-weight:400;line-height:1.02;letter-spacing:-.025em;color:var(--ink);max-width:620px}
 .hero p{color:var(--muted);font-size:17px;max-width:480px}
 .hero .w{position:relative}
-.hero .dots{position:absolute;left:28px;bottom:38px;margin:0;z-index:2}
 .hero-visual{position:relative;display:flex;align-items:center;justify-content:center;min-height:420px}
 .hero-visual::before{content:"";position:absolute;width:76%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,rgba(220,194,148,.4),rgba(244,196,168,.16) 55%,transparent 72%)}
 .hero-visual img{position:relative;width:min(430px,100%);height:auto;border-radius:2px;filter:saturate(.92) contrast(1.02);-webkit-mask-image:radial-gradient(ellipse 76% 76% at 50% 50%,#000 55%,rgba(0,0,0,.5) 78%,transparent 100%);mask-image:radial-gradient(ellipse 76% 76% at 50% 50%,#000 55%,rgba(0,0,0,.5) 78%,transparent 100%)}
