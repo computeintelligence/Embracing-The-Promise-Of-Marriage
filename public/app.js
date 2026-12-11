@@ -246,7 +246,7 @@ nav?.addEventListener('click', (event) => {
       ? chapters.value
           .map(
             (chapter) =>
-              `<a href="#contact"><i>${String(chapter.position).padStart(2, '0')}</i><span>${esc(chapter.title)}</span><b>p. ${chapter.page}</b></a>`,
+              `<div class="row"><i>${String(chapter.position).padStart(2, '0')}</i><span>${esc(chapter.title)}</span><b>p. ${chapter.page}</b></div>`,
           )
           .join('')
       : '<p class="load-err">The contents could not load. Please refresh the page.</p>';
