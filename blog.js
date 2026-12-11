@@ -20,7 +20,7 @@ const HEAD_ASSETS = `<link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="/styles.css">`;
 
 const HEADER = `<header class="bar"><div class="w"><div class="top">
-<a class="logo" href="/#home"><i></i>${BOOK_TITLE}</a>
+<a class="logo" href="/#home"><img class="logo-mark" src="/images/cover.jpg" alt="" width="719" height="1024">${BOOK_TITLE}</a>
 <nav id="nav" aria-label="Main"><a data-p="home" href="/#home">Home</a><a data-p="about" href="/#about">About</a><a data-p="blog" class="on" href="/blog" aria-current="page">Blog</a><a data-p="contact" href="/#contact">Contact</a>
 <a class="btn navbtn" href="/#order">Order Today</a></nav>
 <a class="cart" href="/#order" aria-label="Order the book"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 4h3l2.5 11h10L21 7H7"/><circle cx="10" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/></svg></a>
@@ -28,7 +28,7 @@ const HEADER = `<header class="bar"><div class="w"><div class="top">
 </div></div></header>`;
 
 const FOOTER = `<footer class="dark"><div class="w">
-<div><a class="logo" href="/#home"><i></i>${BOOK_TITLE}</a><p style="margin-top:14px;max-width:320px">${BOOK_TITLE} — a biblical guide to building a God-centred union, by ${AUTHOR}.</p></div>
+<div><a class="logo" href="/#home"><img class="logo-mark" src="/images/cover.jpg" alt="" width="719" height="1024">${BOOK_TITLE}</a><p style="margin-top:14px;max-width:320px">${BOOK_TITLE} — a biblical guide to building a God-centred union, by ${AUTHOR}.</p></div>
 <div><h3>Explore</h3><a href="/#home">Home</a><a href="/#about">About</a><a href="/blog">Blog</a><a href="/#order">Order the book</a><a href="/#contact">Contact</a></div>
 <div><h3>Latest articles</h3>${POSTS.slice(0, 4).map((p) => `<a href="/blog/${p.slug}">${esc(p.h1)}</a>`).join('')}</div>
 <div class="cp">© 2026 ${AUTHOR} · Published by Horizon Press</div>
@@ -53,6 +53,7 @@ function layout({ title, description, canonical, ogImage, type, jsonLd, extraHea
 <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
 <meta name="author" content="${AUTHOR}">
 <meta name="theme-color" content="#fffaf3">
+<link rel="icon" href="/images/cover.jpg" type="image/jpeg">
 <meta property="og:site_name" content="${BOOK_TITLE}">
 <meta property="og:locale" content="en_ZA">
 <meta property="og:type" content="${type}">
