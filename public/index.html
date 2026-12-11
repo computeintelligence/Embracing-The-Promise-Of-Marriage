@@ -9,7 +9,7 @@
 <meta property="og:description" content="Building a Christ-Centred Marriage that lasts a lifetime — by Dumisani H Nyamane.">
 <meta property="og:image" content="/images/cover.jpg">
 <meta name="theme-color" content="#fffaf3">
-<meta name="claude:search" content="Premium book website for Embracing the Promise of Marriage by Dumisani H Nyamane, a biblical guide to a God-centred marriage. Pages: Home, About the author, Blog and Contact. Premium ivory, burgundy and gold editorial design with motion, a 3D sunset book cover, an order flow and a full contents list.">
+<meta name="claude:search" content="Premium book website for Embracing the Promise of Marriage by Dumisani H Nyamane, a biblical guide to a God-centred marriage. Pages: Home, About the author, Blog, Order and Contact. Premium ivory, burgundy and gold editorial design with motion, a 3D sunset book cover, an order flow and a full contents list.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..700;1,9..144,300..600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/styles.css">
@@ -84,30 +84,6 @@
 <div class="toc" id="toc"></div>
 <div class="mid"><a class="btn" href="#contact">Start a free sample<svg class="ic" aria-hidden="true"><use href="#i-arrow"/></svg></a></div>
 </div></section>
-<section id="order" class="order-sec"><div class="w">
-<div class="eyebrow">The Legacy Edition</div>
-<h2>Own the book</h2>
-<p class="sub">Choose your edition of Embracing the Promise of Marriage — orders are confirmed by email within two working days.</p>
-<div class="order">
-<div class="order-art"><img src="/images/mockup.png" alt="Hardcover edition of Embracing the Promise of Marriage" width="1024" height="768"></div>
-<div class="order-card">
-<div class="formats" id="formats" role="group" aria-label="Choose a format">
-<button type="button" class="fmt" data-code="hardcover" data-price="32000" aria-pressed="true"><span>Hardcover</span><b>R320</b><small>Signed first edition · 180 pages</small></button>
-<button type="button" class="fmt" data-code="digital" data-price="18000" aria-pressed="false"><span>Digital</span><b>R180</b><small>Instant eBook download</small></button>
-</div>
-<div class="qty"><span>Quantity</span><div class="stepper"><button type="button" id="qminus" aria-label="Decrease quantity">−</button><b id="qval">1</b><button type="button" id="qplus" aria-label="Increase quantity">+</button></div><strong id="ototal">R320</strong></div>
-<form id="orderForm">
-<label>Full name<input name="name" required autocomplete="name"></label>
-<label>Email<input name="email" type="email" required autocomplete="email"></label>
-<label>Delivery note <span class="hint">(optional)</span><input name="note" placeholder="Address, city or a gift message"></label>
-<button class="btn wide" type="submit" id="place">Place order · R320</button>
-<p class="ok" id="orderOk" role="status"></p>
-</form>
-<div class="trust"><span><svg class="ic" aria-hidden="true"><use href="#i-lock"/></svg>Secure checkout</span><span><svg class="ic" aria-hidden="true"><use href="#i-book"/></svg>Signed by the author</span><span><svg class="ic" aria-hidden="true"><use href="#i-truck"/></svg>Ships in 3–5 days</span></div>
-</div>
-</div>
-</div></section>
-
 <section><div class="w about">
 <div class="frame"><img src="/images/author.jpg" alt="Dumisani H Nyamane, author" width="380" height="475"></div>
 <div>
@@ -118,6 +94,30 @@
 <div class="nums"><div><b>01</b><span>Book published</span></div><div><b>25</b><span>Chapters</span></div><div><b>03</b><span>Children</span></div></div>
 <a class="btn" href="#about">More about Dumisani<svg class="ic" aria-hidden="true"><use href="#i-arrow"/></svg></a>
 </div></div></section>
+</main>
+
+<main id="p-order" hidden>
+<div class="ph"><div class="eyebrow">The Legacy Edition</div><h1>Order the Book</h1><p>Choose your edition of Embracing the Promise of Marriage — orders are confirmed by email within two working days.</p></div>
+<section id="order" class="order-sec order-page"><div class="w">
+<div class="order">
+<div class="order-art"><img src="/images/mockup.png" alt="Hardcover edition of Embracing the Promise of Marriage" width="1024" height="768"></div>
+<div class="order-card">
+<div class="formats" id="formats" role="group" aria-label="Choose a format">
+<button type="button" class="fmt" data-code="hardcover" data-price="25000" aria-pressed="true"><span>Hardcover</span><b>R250</b><small>Signed first edition · 180 pages</small></button>
+<button type="button" class="fmt" data-code="digital" data-price="20000" aria-pressed="false"><span>Digital</span><b>R200</b><small>Instant eBook download</small></button>
+</div>
+<div class="qty"><span>Quantity</span><div class="stepper"><button type="button" id="qminus" aria-label="Decrease quantity">−</button><b id="qval">1</b><button type="button" id="qplus" aria-label="Increase quantity">+</button></div><strong id="ototal">R250</strong></div>
+<form id="orderForm">
+<label>Full name<input name="name" required autocomplete="name"></label>
+<label>Email<input name="email" type="email" required autocomplete="email"></label>
+<label>Delivery note <span class="hint">(optional)</span><input name="note" placeholder="Address, city or a gift message"></label>
+<button class="btn wide" type="submit" id="place">Place order · R250</button>
+<p class="ok" id="orderOk" role="status"></p>
+</form>
+<div class="trust"><span><svg class="ic" aria-hidden="true"><use href="#i-lock"/></svg>Secure checkout</span><span><svg class="ic" aria-hidden="true"><use href="#i-book"/></svg>Signed by the author</span><span><svg class="ic" aria-hidden="true"><use href="#i-truck"/></svg>Ships in 3–5 days</span></div>
+</div>
+</div>
+</div></section>
 </main>
 
 <main id="p-about" hidden>
@@ -161,6 +161,6 @@
 </div></footer>
 
 <script src="/app.js" defer></script>
-<a class="buybar" id="buybar" href="#order"><span><b id="buyPrice">R320 · Hardcover</b></span><span class="btn">Order now</span></a>
+<a class="buybar" id="buybar" href="#order"><span><b id="buyPrice">R250 · Hardcover</b></span><span class="btn">Order now</span></a>
 </body>
 </html>

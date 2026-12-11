@@ -45,8 +45,8 @@ const POSTS = [
 ];
 
 const FORMATS = [
-  ['hardcover', 'Hardcover', 32000, 'Signed first edition · 180 pages'],
-  ['digital', 'Digital', 18000, 'Instant eBook download'],
+  ['hardcover', 'Hardcover', 25000, 'Signed first edition · 180 pages'],
+  ['digital', 'Digital', 20000, 'Instant eBook download'],
 ];
 
 async function migrate() {
@@ -121,7 +121,7 @@ async function seed() {
 
   for (const [code, name, price, note] of FORMATS) {
     await pool.query(
-      'insert into formats (code, name, price_cents, note) values ($1, $2, $3, $4) on conflict (code) do nothing',
+      'insert into formats (code, name, price_cents, note) values ($1, $2, $3, $4) on conflict (code) do update set name = excluded.name, price_cents = excluded.price_cents, note = excluded.note',
       [code, name, price, note],
     );
   }

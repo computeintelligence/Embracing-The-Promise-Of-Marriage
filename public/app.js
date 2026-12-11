@@ -1,9 +1,10 @@
-const PAGES = ['home', 'about', 'blog', 'contact'];
+const PAGES = ['home', 'about', 'blog', 'order', 'contact'];
 const BOOK_TITLE = 'Embracing the Promise of Marriage';
 const TITLES = {
   home: BOOK_TITLE,
   about: 'About the Author',
   blog: 'Blog',
+  order: 'Order the Book',
   contact: 'Contact',
 };
 
@@ -129,6 +130,8 @@ const mnav = $('#mnav');
 function closeMenu() {
   nav?.classList.remove('open');
   mnav?.setAttribute('aria-expanded', 'false');
+  mnav?.setAttribute('aria-label', 'Open menu');
+  document.body.classList.remove('menu-open');
 }
 
 let currentPage = null;
@@ -154,12 +157,6 @@ function route() {
   const hash = location.hash.slice(1);
   closeMenu();
 
-  if (hash === 'order') {
-    show('home');
-    requestAnimationFrame(() => $('#order')?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
-    return;
-  }
-
   const page = PAGES.includes(hash) ? hash : 'home';
   show(page);
   window.scrollTo(0, 0);
@@ -171,6 +168,8 @@ route();
 mnav?.addEventListener('click', () => {
   const open = nav.classList.toggle('open');
   mnav.setAttribute('aria-expanded', String(open));
+  mnav.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+  document.body.classList.toggle('menu-open', open);
 });
 
 nav?.addEventListener('click', (event) => {
